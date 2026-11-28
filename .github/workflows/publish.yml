@@ -1,0 +1,22 @@
+# ينشر برنامج التثبيت المرفوع في فرع upload كإصدار في هذا المستودع العام (يقرأ منه التحديث التلقائي في فاحص)
+name: Publish release
+on:
+  push:
+    branches: [upload]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          f=$(ls FAHES_Setup_*.exe | head -n1)
+          v=${f#FAHES_Setup_}; v=${v%.exe}
+          echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "bad file name $f"; exit 1; }
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "v$v already published"; exit 0; fi
+          gh release create "v$v" "$f" --repo "$GITHUB_REPOSITORY" --target main --title "FAHES v$v" --notes-file NOTES.txt
